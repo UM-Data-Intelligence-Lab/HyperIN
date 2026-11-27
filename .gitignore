@@ -1,0 +1,19 @@
+OldContent/
+__pycache__/
+*.pyc
+*.log
+.vscode/
+
+# 实验产物
+/WD50K66/
+
+# WD50K66 派生数据：体积大，可由 prepare_wikidata.py 与 HyperINCandidateBuilder 重建
+/dataset/WD50K66/cache/
+/dataset/WD50K66/train/
+/dataset/WD50K66/valid/
+/dataset/WD50K66/test/
+/dataset/WD50K66/entity.jsonl
+/dataset/WD50K66/relation.jsonl
+/dataset/WD50K66/*.pth
+/dataset/WD50K66/*_fact.jsonl
+/dataset/WD50K66/*_pred.json

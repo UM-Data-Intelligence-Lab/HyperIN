@@ -1,0 +1,123 @@
+# ====================================================================
+# WD50K66 默认配置：JSONL + 预计算嵌入，HyRankMPNN / HyperIN
+# ====================================================================
+WD50K66:
+  data_dir: dataset/WD50K66
+  embedding_name: sentence-transformers/all-mpnet-base-v2
+  seed: 42
+
+  HyRankMPNN:
+    # 模型超参数：只描述网络结构，与训练过程无关
+    num_layer: 2
+    use_struct_emb: true  # false 表示纯 decoder，只用 sbert 的 ent/rel 向量；true 表示拼接 encoder 的结构向量
+
+  HyRankMPNNTrainer:
+    # pred 文件按 {split}_pred_*.jsonl 全量读取，这里只列主输入
+    input_file_list:
+      - entity.jsonl
+      - relation.jsonl
+      - train_fact.jsonl
+      - valid_fact.jsonl
+      - train_pred.json
+      - valid_pred.json
+      - ent_emb.pth
+      - rel_emb.pth
+    output_file_list:
+      - last.ckpt
+      - best.ckpt
+      - train_metrics.json
+    batch_size: 256
+    num_epoch: 100000
+    num_train_step: 100
+    num_valid_step: 100
+    early_stop_patience: 10
+    learning_rate: 0.0001
+    weight_decay: 0.0001
+    grad_clip_norm: 1.0
+    num_restart_step: 100
+    num_restart_mult: 2
+    min_learning_rate: 0.00001
+
+  HyRankMPNNEvaluator:
+    input_file_list:
+      - best.ckpt
+      - test_fact.jsonl
+      - test_pred.json
+      - ent_emb.pth
+      - rel_emb.pth
+    output_file_list:
+      - metrics.json
+    batch_size: 256
+
+  HyperINCandidateBuilder:
+    input_file_list:
+      - entity.jsonl
+      - relation.jsonl
+      - train_fact.jsonl
+      - valid_fact.jsonl
+      - test_fact.jsonl
+      - train_pred.json
+      - valid_pred.json
+      - test_pred.json
+      - train/pred_*.jsonl
+      - test/pred_*.jsonl
+      - ent_emb.pth
+      - rel_emb.pth
+    output_file_list:
+      - build_metrics.json
+    hyrank_checkpoint: WD50K66/config_20261127_061121/HyRankMPNNTrainer/best.ckpt
+    candidate_count: 100
+    batch_size: 256
+
+  HyperINTrainer:
+    input_file_list:
+      - entity.jsonl
+      - relation.jsonl
+      - train/pred_*.jsonl
+      - ent_emb.pth
+      - rel_emb.pth
+      - fact_emb.pth
+    output_file_list:
+      - last.ckpt
+      - best.ckpt
+      - train_metrics.json
+    llm_name: Qwen/Qwen3-0.6B
+    debug_llm_name: Qwen/Qwen3-0.6B
+    batch_size: 8
+    num_epoch: 100000
+    num_train_step: 1000
+    num_valid_step: 100
+    early_stop_patience: 10
+    learning_rate: 0.0001
+    weight_decay: 0.0001
+    grad_clip_norm: 1.0
+    save_step_interval: 1000
+    gradient_checkpointing: true
+    attention_implementation: sdpa
+    prompt_candidate_count: 50
+    answer_name_count: 10
+    neighbor_token_count: 30
+    max_prompt_length: 8192
+    max_answer_length: 256
+
+  HyperINEvaluator:
+    input_file_list:
+      - entity.jsonl
+      - relation.jsonl
+      - test/pred_*.jsonl
+      - ent_emb.pth
+      - rel_emb.pth
+      - fact_emb.pth
+      - HyperINTrainer/best.ckpt
+    output_file_list:
+      - metrics.json
+    llm_name: Qwen/Qwen3-0.6B
+    debug_llm_name: Qwen/Qwen3-0.6B
+    batch_size: 8
+    max_new_tokens: 128
+    attention_implementation: sdpa
+    prompt_candidate_count: 50
+    answer_name_count: 10
+    neighbor_token_count: 30
+    max_prompt_length: 8192
+    max_answer_length: 256
